@@ -9,6 +9,7 @@ A full motion-controller VR conversion of Cronos: The New Dawn for UEVR, with vi
 - **Easiest:** download `CronosVR_Launcher.exe` from the [latest release](https://github.com/letmein-vr/CRONOS_UEVR/releases/latest). It installs the profile and a matching UEVR build, starts the game and injects VR for you (see [Installation](#installation)).
 - Manual install: the latest [UEVR nightly](https://github.com/praydog/UEVR-nightly/releases) is required, plus the profile from the [latest release](https://github.com/letmein-vr/CRONOS_UEVR/releases/latest).
 - **Interaction prompts on the latest game patch:** the current Cronos patch added a stereoscopic 3D display mode. In VR the game therefore switches its interaction prompts to 3D icons in the world, but ships without the widget they need, so with UEVR alone no prompts appear. Since 1.7 the profile supplies it (`cronos_3d_prompts.lua`), and the prompts float on the objects in 3D.
+- **Lazarus DLC:** supported since 1.8.1. The DLC's multi-mode gun has its own grip poses (Hands and IK Arms), the Gladius and Anvil modes reload by hand like the main game's weapons, and Immersive HUD works with the DLC's own HUD.
 
 ## Features
 

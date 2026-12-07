@@ -34,7 +34,7 @@
             },
             "widget": {
                 "child": "HPWidget/HealthOverlay",
-                "class": "WidgetBlueprintGeneratedClass /Game/Game/UI/GameplayHUD/HUDinfo/PlayerHudWidget_BP.PlayerHudWidget_BP_C"
+                "class": "Class /Script/Cronos.SHGameplayHudWidget"
             }
         },
         "element_2": {
@@ -69,7 +69,7 @@
             },
             "widget": {
                 "child": "AmmoWidget/AmmoBox",
-                "class": "WidgetBlueprintGeneratedClass /Game/Game/UI/GameplayHUD/HUDinfo/PlayerHudWidget_BP.PlayerHudWidget_BP_C"
+                "class": "Class /Script/Cronos.SHGameplayHudWidget"
             }
         },
         "element_3": {
@@ -103,7 +103,7 @@
                 "widthCm": 40.70000076293945
             },
             "widget": {
-                "class": "WidgetBlueprintGeneratedClass /Game/Game/UI/GameplayHUD/HUDinfo/PlayerHudWidget_BP.PlayerHudWidget_BP_C"
+                "class": "Class /Script/Cronos.SHGameplayHudWidget"
             }
         }
     },

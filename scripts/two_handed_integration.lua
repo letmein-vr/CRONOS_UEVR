@@ -395,6 +395,7 @@ table.insert(_G.CRONOS_SECTIONS, { order = 2, label = "Two-Handed Aiming", layou
             { widgetType = "text", label = "-- Left hand pose while two-handing (per weapon)" },
             { widgetType = "text", id = "th_pose_label", label = "Pose: none" },
             { widgetType = "checkbox", id = "th_apply_pose", label = "Apply grip pose while two-handing", initialValue = true },
+            { widgetType = "checkbox", id = "th_game_fingers", label = "Live game finger pose while aiming on the game's grip (OW2 method)", initialValue = true },
             { widgetType = "button", id = "th_capture_pose", label = "Get left hand pose from game body mesh", size = {280, 24} },
             { widgetType = "button", id = "th_clear_pose", label = "Clear left hand pose", size = {180, 24} },
             { widgetType = "spacing" },
@@ -1247,8 +1248,11 @@ local function leftHandMesh()
     return hands.getHandComponent(Handed.Left)
 end
 
+local fingerCopy = { active = false, target = nil, snapshot = nil } -- live game fingers (see below)
+
 local function applyLeftPose()
     if not active or configui.getValue("th_apply_pose") == false then return end
+    if fingerCopy.active then return end -- the game's live fingers own the hand right now
     local mesh = leftHandMesh()
     if mesh == nil or not isAlive(mesh) then return end
     pcall(function() animation.initializeBones(mesh, getLeftPose()) end)
@@ -1348,6 +1352,105 @@ local function applyPivot()
 end
 
 -- ==========================================
+-- Live game finger pose (OW2 two_handed.lua port)
+-- ==========================================
+-- OW2 copies the game's own finger pose onto the left hand every tick while two-handing on the game's grip. In
+-- Cronos the hidden body only has its left hand on the gun while the game aims (IsInRangedAim), so the copy runs
+-- while aiming AND the body's hand_l sits on the measured grip (the game's IK has blended in); otherwise the captured
+-- per-weapon leftPose is used as before. Every bone BELOW hand_l is copied from pawn.Mesh onto the left hand - the
+-- glove in Hands mode, the IK rig in IK mode - relative to hand_l (animation.copyDescendantTransforms), as the last
+-- post-engine tick. The body's bones are refreshed (holdBodyBones) only while aiming two-handed.
+-- On stopping, the target's bones below hand_l get back the transforms (relative to hand_l, component space) they had
+-- before the first copy - the copy also writes bone locations, which the hand-pose lerps never reset - then the
+-- captured pose is re-applied (still two-handing) or the hands lib re-poses the hand (released).
+-- The snapshot uses component-space transforms on purpose: this profile's animation.getBoneSpaceLocalTransform still
+-- breaks transforms with BreakTransform out-params, which OW2 had to replace (fails on newer UEVR builds).
+local FINGER_ON_GRIP_CM = 3.0       -- body hand_l this close to the measured grip = the game's IK has blended in
+local FINGER_BONES_READY_S = 0.1    -- after the body starts refreshing its bones
+local FINGER_TICK_PRIORITY = -3000  -- post engine tick: after the hands lib, the IK lock and the recoil
+local currentWeaponMesh = nil       -- the held gun's mesh (set in the per-tick body)
+
+local function fingersEnabled() return configui.getValue("th_game_fingers") ~= false end
+
+local function snapshotLeftFingers(target)
+    local saved = {}
+    local root = target:GetBoneTransformByName(fname(GAME_LEFT_BONE), EBoneSpaces.ComponentSpace)
+    local inv = kismet_math_library:InvertTransform(root)
+    for _, name in ipairs(animation.getDescendantBones(target, GAME_LEFT_BONE, false) or {}) do
+        local f = fname(name)
+        local t = target:GetBoneTransformByName(f, EBoneSpaces.ComponentSpace)
+        if t ~= nil then table.insert(saved, { fname = f, rel = kismet_math_library:ComposeTransforms(t, inv) }) end
+    end
+    return saved
+end
+
+local function releaseFingerCopy()
+    releaseBodyBones("fingers")
+    if not fingerCopy.active then fingerCopy.target, fingerCopy.snapshot = nil, nil return end
+    local target, saved = fingerCopy.target, fingerCopy.snapshot
+    fingerCopy = { active = false, target = nil, snapshot = nil }
+    local ok, err = pcall(function()
+        if not isAlive(target) or saved == nil then return end
+        local root = target:GetBoneTransformByName(fname(GAME_LEFT_BONE), EBoneSpaces.ComponentSpace)
+        for _, b in ipairs(saved) do
+            target:SetBoneTransformByName(b.fname, kismet_math_library:ComposeTransforms(b.rel, root), EBoneSpaces.ComponentSpace)
+        end
+    end)
+    if not ok then print("[two_handed] finger restore: " .. tostring(err)) end
+    if active then applyLeftPose() end -- still two-handing, not aiming: the captured pose again
+end
+
+-- drop the copy state without touching objects that may be gone (pawn / level change)
+local function forgetFingerCopy()
+    fingerCopy = { active = false, target = nil, snapshot = nil }
+    releaseBodyBones("fingers")
+end
+
+-- true while the body's hand_l is on the current weapon's measured grip
+local function gameHandOnGrip(body)
+    local p = weaponProfiles[currentWeapon]
+    local g = p and p.gameLeft or nil
+    if g == nil or g.none or g.loc == nil or not isAlive(currentWeaponMesh) then return false end
+    local now = measureGameLeft(body, currentWeaponMesh, g.socket)
+    if now == nil then return false end
+    local dx, dy, dz = now.loc.X - g.loc.X, now.loc.Y - g.loc.Y, now.loc.Z - g.loc.Z
+    return math.sqrt(dx * dx + dy * dy + dz * dz) <= FINGER_ON_GRIP_CM
+end
+
+local function updateFingerCopy()
+    local pawn = api:get_local_pawn(0)
+    local body = pawn ~= nil and uevrUtils.getValid(pawn.Mesh) or nil
+    if not (active and gameLeftActive and fingersEnabled() and configui.getValue("th_apply_pose") ~= false)
+        or body == nil or not isRangedAiming(pawn) then
+        if fingerCopy.active or fingerCopy.target ~= nil then releaseFingerCopy() else releaseBodyBones("fingers") end
+        return
+    end
+    local since = holdBodyBones(body, "fingers")
+    if since == nil or os.clock() - since < FINGER_BONES_READY_S then return end
+    local target = leftHandMesh()
+    if fingerCopy.target ~= nil and fingerCopy.target ~= target then releaseFingerCopy() end -- hand mode switched / rebuilt
+    if not isAlive(target) then return end
+    if not gameHandOnGrip(body) then
+        -- the game's IK is blending in / out: keep the last copied pose rather than copying a hand off the gun
+        return
+    end
+    if fingerCopy.target == nil then
+        fingerCopy.snapshot = snapshotLeftFingers(target)
+        fingerCopy.target = target
+    end
+    if animation.copyDescendantTransforms(body, target, GAME_LEFT_BONE, false) then fingerCopy.active = true end
+end
+
+uevrUtils.registerPostEngineTickCallback(function(engine, delta)
+    local ok, err = pcall(updateFingerCopy)
+    if not ok then
+        print("[two_handed] finger copy: " .. tostring(err))
+        fingerCopy.active = false
+        releaseBodyBones("fingers")
+    end
+end, FINGER_TICK_PRIORITY)
+
+-- ==========================================
 -- Activation
 -- ==========================================
 local function activate(root, weaponMesh)
@@ -1375,6 +1478,7 @@ end
 local function deactivate(reason)
     if not active then return end
     active = false
+    pcall(releaseFingerCopy) -- bones back before the hands lib re-poses the open hand
     gameLeftActive = false
     pivotArgs = nil
     pcall(resetGunToBase) -- straighten the gun back onto the controller
@@ -1397,6 +1501,7 @@ end
 -- drop all two-handing state without touching objects that may be gone (pawn / level change)
 local function forgetTwoHanding()
     active = false
+    forgetFingerCopy()
     gameLeftActive = false
     pivotArgs = nil
     gunBase = nil
@@ -1762,6 +1867,8 @@ local function doStereoBody()
 
     -- IK modes: the weapon's right-hand offset (the gun proxy in hands.lua uses the same values)
     syncIKRightOffset()
+
+    currentWeaponMesh = weaponMesh -- read by the live finger copy (post engine tick)
 
     -- The game's own left grip: measured while the game aims (fills a blank LH socket when the hand is on it)
     local okProbe, errProbe = pcall(probeGameLeft, pawn, weaponMesh)

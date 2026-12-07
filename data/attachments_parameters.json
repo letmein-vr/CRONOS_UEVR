@@ -58,6 +58,35 @@
             "two_handed": false,
             "use_laser": false,
             "weight": 0
+        },
+        {
+            "animation": "lazarus_multimode_gun",
+            "any_child": true,
+            "any_parent": false,
+            "child": "RootComponent",
+            "id": "GenesisMultiModeGun_C_RootComponent",
+            "location": [
+                -1.399999976158142,
+                0.0,
+                -2.0
+            ],
+            "melee": false,
+            "parent": "GenesisMultiModeGun_C",
+            "rotation": [
+                0.0,
+                -90.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "scoped": false,
+            "strip_child_suffix_length": false,
+            "two_handed": false,
+            "use_laser": false,
+            "weight": 0
         }
     ],
     "baseOffsets": {
