@@ -59,17 +59,24 @@
                 "joint_bone": "lowerarm_r",
                 "label": "Right Arm",
                 "max_stretch_scale": 1.25,
-                "shoulder_swing_only": true,
+                "shoulder_swing_only": false,
                 "smoothing": 0.0,
                 "solver_type": 1,
                 "sort_order": 2,
                 "start_bone": "upperarm_r",
                 "start_stretch_ratio": 1.0,
+                "forearm_twist_max": 150.0,
                 "twist_bones": [
                     {
                         "bone": "lowerarm_twist_01_r",
                         "pitch": 0.0,
-                        "roll": 0.5,
+                        "roll": 0.667,
+                        "yaw": 0.0
+                    },
+                    {
+                        "bone": "lowerarm_twist_02_r",
+                        "pitch": 0.0,
+                        "roll": 0.333,
                         "yaw": 0.0
                     }
                 ],
@@ -101,17 +108,24 @@
                 "joint_bone": "lowerarm_l",
                 "label": "Left Arm",
                 "max_stretch_scale": 1.25,
-                "shoulder_swing_only": true,
+                "shoulder_swing_only": false,
                 "smoothing": 0,
                 "solver_type": 1,
                 "sort_order": 1,
                 "start_bone": "upperarm_l",
                 "start_stretch_ratio": 1.0,
+                "forearm_twist_max": 150.0,
                 "twist_bones": [
                     {
                         "bone": "lowerarm_twist_01_l",
                         "pitch": 0.0,
-                        "roll": 0.5,
+                        "roll": 0.667,
+                        "yaw": 0.0
+                    },
+                    {
+                        "bone": "lowerarm_twist_02_l",
+                        "pitch": 0.0,
+                        "roll": 0.333,
                         "yaw": 0.0
                     }
                 ],
