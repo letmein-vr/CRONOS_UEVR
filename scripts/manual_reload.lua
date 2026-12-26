@@ -22,6 +22,7 @@ local uevrUtils = require('libs/uevr_utils')
 local controllers = require('libs/controllers')
 local configui = require('libs/configui')
 local animation = require('libs/animation')
+local surfaceFrame = require('cronos/surface_frame')
 local hands = nil
 pcall(function() hands = require('libs/hands') end)
 local ik = nil
@@ -1231,12 +1232,13 @@ local function pouchItemWorld(profile)
     local head = controllers.getControllerLocation(2)
     local hr = controllers.getControllerRotation(2)
     if head == nil or hr == nil then return nil end
-    local yaw = math.rad(hr.Yaw or 0)
     local fx, fy, fz = cfgVec("mr_pouch_loc", { 8.0, -24.0, -58.0 })
-    local f = { X = math.cos(yaw), Y = math.sin(yaw), Z = 0 }
-    local r = { X = -math.sin(yaw), Y = math.cos(yaw), Z = 0 }
-    local point = { X = head.X + f.X * fx + r.X * fy, Y = head.Y + f.Y * fx + r.Y * fy, Z = head.Z + fz }
-    local yq = { X = 0, Y = 0, Z = math.sin(yaw / 2), W = math.cos(yaw / 2) }
+    -- head heading in the surface plane + surface up (world Z unless the gravity boots hold us to a wall)
+    local f, r, u = surfaceFrame.headBasis(hr)
+    local point = { X = head.X + f.X * fx + r.X * fy + u.X * fz,
+                    Y = head.Y + f.Y * fx + r.Y * fy + u.Y * fz,
+                    Z = head.Z + f.Z * fx + r.Z * fy + u.Z * fz }
+    local yq = surfaceFrame.quatFromAxes(f, r, u)
     return { loc = point, q = qmul(yq, fromProfile(profile.item.rest).q) }
 end
 

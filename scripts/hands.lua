@@ -336,6 +336,21 @@ local function retNum(id, default)
     return type(v) == "number" and v or default
 end
 
+-- The gun's shot ray: MuzzlePoint + the gun root's right vector (the reticule and CronosAimFix axis). Used by
+-- roomscale_turn.lua to aim gravity jumps with the gun. Returns origin, direction (UE vectors) or nil.
+_G.cronosGunRay = function()
+    local pawn = getPawn()
+    local root = pawn ~= nil and getGunRoot(pawn) or nil
+    if root == nil or inCutscene then return nil end
+    local ok, origin, direction = pcall(function()
+        local muzzle = uevrUtils.getValid(pawn.WeaponPlayerComponent.MultiModeGun.MuzzlePoint)
+        if muzzle == nil then return nil end
+        return muzzle:K2_GetComponentLocation(), root:GetRightVector()
+    end)
+    if not ok or origin == nil or direction == nil then return nil end
+    return origin, direction
+end
+
 local function updateWeaponReticule()
     if not reticule.exists() then return end
     local pawn = getPawn()
@@ -696,7 +711,11 @@ local function exitCutscene()
     if not inCutscene then return end
     inCutscene = false  -- set FIRST so grip callback unblocks immediately
     print("[hands] Cutscene ended")
-    pcall(function() uevr.params.vr.set_decoupled_pitch_enabled(true) end)
+    -- On a wall/ceiling the roomscale base carries the surface tilt: decoupled pitch stays off
+    -- (roomscale_turn.lua switches it back on when the capsule is upright again)
+    if not (_G.cronosSurfaceMode ~= nil and _G.cronosSurfaceMode()) then
+        pcall(function() uevr.params.vr.set_decoupled_pitch_enabled(true) end)
+    end
 
     local pawn = getPawn()
 
@@ -824,6 +843,7 @@ uevr.sdk.callbacks.on_post_engine_tick(function(engine, delta)
         if ok2 then
             isCinematic = fullName:find("CineCamera", 1, true) ~= nil
             print("[hands] ViewTarget changed: " .. fullName .. " | cinematic=" .. tostring(isCinematic))
+            pcall(function() uevr.params.functions.log_info("[hands] ViewTarget changed: " .. fullName) end)
         end
     else
         -- If view target hasn't changed, we still need to know if it's cinematic
@@ -833,12 +853,21 @@ uevr.sdk.callbacks.on_post_engine_tick(function(engine, delta)
         end
     end
 
+    -- Gravity boots, first person: the wall-switch sequence cuts to its own CineCamera; not a
+    -- cutscene (roomscale_turn.lua keeps rendering from the head, hands stay on)
+    if isCinematic and _G.cronosWallWalkCine ~= nil and _G.cronosWallWalkCine() then
+        isCinematic = false
+    end
+
     local pawn = getPawn()
+    -- Gravity boots: first person by default (roomscale_turn.lua renders in the capsule's surface
+    -- frame); the old third-person fallback only when that is switched off
     local isWallWalking = false
-    if pawn ~= nil then
+    local wallWalkFirstPerson = _G.cronosWallWalkFirstPerson ~= nil and _G.cronosWallWalkFirstPerson()
+    if pawn ~= nil and not wallWalkFirstPerson then
         local wallWalk = pawn.WallWalkComponent
         if wallWalk ~= nil then
-            isWallWalking = wallWalk["isEnabled?"]
+            isWallWalking = wallWalk["isEnabled?"] == true
         end
     end
 

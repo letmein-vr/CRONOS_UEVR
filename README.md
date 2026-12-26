@@ -1,13 +1,13 @@
 # Cronos: The New Dawn – UEVR VR Profile
 
-A full motion-controller VR conversion of Cronos: The New Dawn for UEVR, with visible hands or full IK arms, guns that shoot where you point them, two-handed aiming, body holsters, roomscale turning, a head-mounted or hand-held flashlight, punch melee, trap mines aimed with your hand and an in-game VR tutorial. Special thanks to praydog, jbusfield (for his libs framework, HUD inspiration), Lukasblaster (HUD inspiration) DJ and Keyser-Soze!
+A full motion-controller VR conversion of Cronos: The New Dawn for UEVR, with visible hands or full IK arms, guns that shoot where you point them, two-handed aiming, body holsters, roomscale turning, a head-mounted or hand-held flashlight, punch melee, trap mines aimed with your hand, gravity boots in first person and an in-game VR tutorial. Special thanks to praydog, jbusfield (for his libs framework, HUD inspiration), Lukasblaster (HUD inspiration) DJ and Keyser-Soze!
 
 ![Cronos VR](screenshots/cronosvr.png)
 
 ## IMPORTANT!
 
 - **Easiest:** download `CronosVR_Launcher.exe` from the [latest release](https://github.com/letmein-vr/CRONOS_UEVR/releases/latest). It installs the profile and a matching UEVR build, starts the game and injects VR for you (see [Installation](#installation)).
-- Manual install: the latest [UEVR nightly](https://github.com/praydog/UEVR-nightly/releases) is required, plus the profile from the [latest release](https://github.com/letmein-vr/CRONOS_UEVR/releases/latest).
+- Manual install: use the `UEVR.zip` from the [latest release](https://github.com/letmein-vr/CRONOS_UEVR/releases/latest) with the profile from the same release. Since 1.8.3 it carries a backend fix that keeps your hands on the controllers while the gravity boots tilt the view; on other UEVR builds the hands drift off the controllers on walls.
 - **Interaction prompts on the latest game patch:** the current Cronos patch added a stereoscopic 3D display mode. In VR the game therefore switches its interaction prompts to 3D icons in the world, but ships without the widget they need, so with UEVR alone no prompts appear. Since 1.7 the profile supplies it (`cronos_3d_prompts.lua`), and the prompts float on the objects in 3D.
 - **Lazarus DLC:** supported since 1.8.1. The DLC's multi-mode gun has its own grip poses (Hands and IK Arms), the Gladius and Anvil modes reload by hand like the main game's weapons, and Immersive HUD works with the DLC's own HUD.
 
@@ -44,7 +44,8 @@ A full motion-controller VR conversion of Cronos: The New Dawn for UEVR, with vi
 
 ### Cutscenes and traversal
 
-- **Cinematic handling.** Cutscenes, vents, squeezing through gaps, ladders and wall walking hand the camera to the game and give it back afterwards. On entry the view is recentred to where you are facing, and on exit it picks up from where you look, so there is no snap even after a lot of physical turning.
+- **Gravity boots in first person.** Wall walking, switching walls and gravity jumps stay in first person with your hands and gun: the view tilts with the surface you stand on, over edges and through jumps. Hold the left trigger and point the gun at a pad (the reticule turns green on a pad you can reach), then press A to jump. Shooting, holsters and manual reload all work on the walls. The old third person view is one checkbox away (Roomscale section).
+- **Cinematic handling.** Cutscenes, vents, squeezing through gaps and ladders hand the camera to the game and give it back afterwards. On entry the view is recentred to where you are facing, and on exit it picks up from where you look, so there is no snap even after a lot of physical turning.
 
 ### Camera and comfort
 
@@ -68,6 +69,7 @@ A full motion-controller VR conversion of Cronos: The New Dawn for UEVR, with vi
 | Two-hand a gun | Left hand to the gun's fore-grip, hold left grip (or left trigger, see the panel) |
 | Punch | Punch forward with the right controller |
 | Trap mine | Hold left grip, aim with the right controller, release to throw |
+| Gravity jump | On the gravity boots: hold left trigger, point the gun at a pad (reticule turns green), press A |
 | Manual reload | Reload as usual, take the magazine / shell / bolt from your left hip with the left grip, push it into the gun |
 | Switch weapon (holsters) | Right grip at the right hip (1), right shoulder (2), left shoulder (3) or left hip (4) |
 | Flashlight on / off | Head-mounted: left controller to your head, left grip. On the arm: right hand to the left-arm flashlight, right grip |
@@ -108,7 +110,7 @@ Everything is adjustable in the UEVR overlay, without editing files. All setting
 - **Weapon Recoil** – on/off.
 - **Immersive HUD** – on/off.
 - **Holsters** – on/off (zone positions and size under Dev Config).
-- **Roomscale** – roomscale turning, body follows head 1:1, and head pitch driving the game's view.
+- **Roomscale** – roomscale turning, body follows head 1:1, head pitch driving the game's view, gravity boots in first person (off = third person body) and aiming gravity jumps with the gun (off = head).
 - **Flashlight Spotlight** – head-mounted or on the left arm, spotlight position and rotation, saved per weapon.
 - **VR Tutorial** – show it now, the eye gesture on/off, pausing on/off, and showing it again at the next start.
 - **Weapon Reticule** – on/off, brightness, max distance, constant apparent size, size.
@@ -124,7 +126,7 @@ Built on jbusfield's shared uevrlib Lua framework (with its `uevr_utils.dll` and
 
 - `hands.lua` – Hands / IK Arms modes, weapon and flashlight attachment, cutscene handling, the punch gesture and the weapon reticule. The gun hangs off a component the Traveler owns, so the game still treats it as the player's gun (reloads, not hitting yourself) while it renders like part of your hand (no close-camera dither). In Hands mode that component rides the right controller; in IK Arms mode it rides the IK arm. The muzzle point is moved onto each gun's own barrel socket, and the reticule is traced from it along the barrel.
 - `two_handed_integration.lua` – two-handed aiming, per-weapon profiles, the flashlight toggle and the IK weapon lock. The lock places the gun where the IK hand holds it, at the moment the arm is solved, so gun and arms never drift apart.
-- `roomscale_turn.lua` – Cronos looks through its own view component rather than the controller rotation, so this script feeds your head direction into it, turns the body with you, keeps the image from turning twice, recentres on cutscene entry and aims trap mines with the right controller.
+- `roomscale_turn.lua` – Cronos looks through its own view component rather than the controller rotation, so this script feeds your head direction into it, turns the body with you, keeps the image from turning twice, recentres on cutscene entry and aims trap mines with the right controller. On the gravity boots it works in the frame of the surface you stand on (`cronos/surface_frame.lua`): the view tilts with the capsule, the game's view is set absolutely in that frame, the wall-switch camera cut stays first person, and gravity jumps are aimed at the spot the gun barrel points at.
 - `holsters.lua` – the body holster zones (boxes around the head, facing where you look) that turn a right grip press into the matching d-pad weapon slot.
 - `vr_tutorial.lua` – the VR tutorial (jbusfield's tutorial lib from his Atomic Heart profile), pages in `data/tutorial/`.
 - `cronos_3d_prompts.lua` – the latest game patch builds world-space interaction prompts whenever stereo rendering is on (always under UEVR) but leaves `CronosUISettings.InteractionIconWidget3DClass` empty; this fills it with the game's own `SHInteractionIconWidget3D_BP` at startup, only while it is empty.

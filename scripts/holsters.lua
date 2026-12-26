@@ -16,6 +16,7 @@
 local uevrUtils   = require('libs/uevr_utils')
 local controllers = require('libs/controllers')
 local configui    = require('libs/configui')
+local surfaceFrame = require('cronos/surface_frame')
 
 local vr = uevr.params.vr
 
@@ -89,10 +90,11 @@ local function handLocal()
     local head = controllers.getControllerLocation(2)
     if hand == nil or head == nil then return nil end
     local rot = controllers.getControllerRotation(2)
-    local yaw = math.rad((rot and rot.Yaw) or 0)
-    local dx, dy, dz = hand.X - head.X, hand.Y - head.Y, hand.Z - head.Z
-    local c, s = math.cos(yaw), math.sin(yaw)
-    return dx * c + dy * s, -dx * s + dy * c, dz
+    if rot == nil then return nil end
+    -- head heading in the surface plane + surface up (world Z unless the gravity boots hold us to a wall)
+    local f, r, u = surfaceFrame.headBasis(rot)
+    local d = { X = hand.X - head.X, Y = hand.Y - head.Y, Z = hand.Z - head.Z }
+    return surfaceFrame.dot(d, f), surfaceFrame.dot(d, r), surfaceFrame.dot(d, u)
 end
 
 local function zoneAt(x, y, z)
