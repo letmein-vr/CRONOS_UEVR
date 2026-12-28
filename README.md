@@ -1,6 +1,6 @@
 # Cronos: The New Dawn – UEVR VR Profile
 
-A full motion-controller VR conversion of Cronos: The New Dawn for UEVR, with visible hands or full IK arms, guns that shoot where you point them, two-handed aiming, body holsters, roomscale turning, a head-mounted or hand-held flashlight, punch melee, trap mines aimed with your hand, gravity boots in first person and an in-game VR tutorial. Special thanks to praydog, jbusfield (for his libs framework, HUD inspiration), Lukasblaster (HUD inspiration) DJ and Keyser-Soze!
+A full motion-controller VR conversion of Cronos: The New Dawn for UEVR, with visible hands or full IK arms (optionally with your whole body and legs), guns that shoot where you point them, two-handed aiming, body holsters, roomscale turning, a head-mounted or hand-held flashlight, punch melee, trap mines aimed with your hand, gravity boots in first person and an in-game VR tutorial. Special thanks to praydog, jbusfield (for his libs framework, HUD inspiration), Lukasblaster (HUD inspiration) DJ and Keyser-Soze!
 
 ![Cronos VR](screenshots/cronosvr.png)
 
@@ -17,6 +17,7 @@ A full motion-controller VR conversion of Cronos: The New Dawn for UEVR, with vi
 
 - **Two hand modes.** Switch in the Cronos VR panel between **Hands** (the Traveler's hands and forearms on the motion controllers) and **IK Arms** (full arms that reach from the shoulders to your controllers). Both have grip poses for each weapon.
 - **IK Arms extras.** The gun stays locked in the IK hand with no lag when you move or turn, the right hand's position on each gun can be adjusted per weapon, and the flashlight sits on the IK forearm.
+- **Body and legs (optional, IK Arms).** Look down and see the Traveler's own suit: chest, hips and legs under your arms, walking with the game's animations, standing square under you and bending the knees when you crouch for real. Works on the gravity boots and with the Lazarus DLC character. Off by default; switch it on in the panel or on the launcher's Gameplay tab.
 - **Roomscale turning.** Turn your body or head in real life and the Traveler turns with you, 1:1, in both hand modes. The game always knows where you are facing, so interaction prompts appear for what you look at. The right stick still turns as usual.
 
 ### Weapons and combat
@@ -85,7 +86,7 @@ The D-pad is mapped to the left controller (HMD + left stick); you can change th
 ### With the Cronos VR Launcher (recommended)
 
 1. Download `CronosVR_Launcher.exe` from the [latest release](https://github.com/letmein-vr/CRONOS_UEVR/releases/latest) and run it. Nothing else is needed: it carries the profile and a tested UEVR build.
-2. Pick your options. The **VR** tab has the headset runtime (OpenXR / OpenVR), resolution scale and turning; the **Gameplay** tab has the main Cronos VR panel options (hand mode, two-handed aiming, recoil, HUD, holsters, flashlight, reticule, tutorial).
+2. Pick your options. The **VR** tab has the headset runtime (OpenXR / OpenVR), resolution scale and turning; the **Gameplay** tab has the main Cronos VR panel options (hand mode, body and legs, two-handed aiming, recoil, HUD, holsters, flashlight, reticule, tutorial).
 3. Press **LAUNCH**. The launcher installs or updates the profile, saves your options, starts the game through Steam and injects UEVR once the game window is up (after a short countdown; **Inject now** skips it).
 
 Good to know:
@@ -106,6 +107,7 @@ Good to know:
 Everything is adjustable in the UEVR overlay, without editing files. All settings are in one **Cronos VR** panel:
 
 - **Hands** – Hands or IK Arms.
+- **Body and Legs** – on/off (needs IK Arms), forward / back and up / down position, square stance while standing, and hips that stay put when you only turn your head.
 - **Two-Handed Aiming** – on/off, left-hand glide time, grab button, hiding the grab button from the game, snapping the left hand to the grip.
 - **Weapon Recoil** – on/off.
 - **Immersive HUD** – on/off.
@@ -127,6 +129,7 @@ Built on jbusfield's shared uevrlib Lua framework (with its `uevr_utils.dll` and
 - `hands.lua` – Hands / IK Arms modes, weapon and flashlight attachment, cutscene handling, the punch gesture and the weapon reticule. The gun hangs off a component the Traveler owns, so the game still treats it as the player's gun (reloads, not hitting yourself) while it renders like part of your hand (no close-camera dither). In Hands mode that component rides the right controller; in IK Arms mode it rides the IK arm. The muzzle point is moved onto each gun's own barrel socket, and the reticule is traced from it along the barrel.
 - `two_handed_integration.lua` – two-handed aiming, per-weapon profiles, the flashlight toggle and the IK weapon lock. The lock places the gun where the IK hand holds it, at the moment the arm is solved, so gun and arms never drift apart.
 - `roomscale_turn.lua` – Cronos looks through its own view component rather than the controller rotation, so this script feeds your head direction into it, turns the body with you, keeps the image from turning twice, recentres on cutscene entry and aims trap mines with the right controller. On the gravity boots it works in the frame of the surface you stand on (`cronos/surface_frame.lua`): the view tilts with the capsule, the game's view is set absolutely in that frame, the wall-switch camera cut stays first person, and gravity jumps are aimed at the spot the gun barrel points at.
+- `ik_body.lua` – body and legs in IK Arms mode. The game's own animated Traveler stays hidden and only supplies the leg animation; a posed copy of the mesh is put upright under the IK arms every tick, with two-bone leg IK so the feet stay where the animation has them. Head, helmet and forearms are left out.
 - `holsters.lua` – the body holster zones (boxes around the head, facing where you look) that turn a right grip press into the matching d-pad weapon slot.
 - `vr_tutorial.lua` – the VR tutorial (jbusfield's tutorial lib from his Atomic Heart profile), pages in `data/tutorial/`.
 - `cronos_3d_prompts.lua` – the latest game patch builds world-space interaction prompts whenever stereo rendering is on (always under UEVR) but leaves `CronosUISettings.InteractionIconWidget3DClass` empty; this fills it with the game's own `SHInteractionIconWidget3D_BP` at startup, only while it is empty.

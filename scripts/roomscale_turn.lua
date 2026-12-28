@@ -104,6 +104,8 @@ _G.cronosWallWalkFirstPerson = function()
     return configui.getValue("roomscaleEnabled") ~= false and configui.getValue("wallWalkFirstPerson") ~= false
 end
 _G.cronosSurfaceMode = function() return surfaceMode end
+-- heading the player faces without their own head turn (ik_body.lua: hips); nil while roomscale is not in control
+_G.cronosBaseHeading = function() return active and baseFwd or nil end
 
 local function log(text)
     pcall(function() uevr.params.functions.log_info("[roomscale] " .. text) end)
